@@ -888,7 +888,7 @@ public class PlayerListMain extends ListenerAdapter implements BotAbuseLogic {
                         }
                     }
                     catch (InvalidSessionException e) {
-                        mainConfig.dedicatedOutputChannel.sendMessageEmbeds(
+                        msg.getChannel().sendMessageEmbeds(
                                 new MessageEntry("Invalid Session", "**Unable to Find a Session from that search**" +
                                         (!sessionManager.getSessions().isEmpty() ? getExampleUsagesOfCommand(args[0], msg.getAuthor().getIdLong()):
                                                 "\n\n**There's no sessions running, this may be because I was just restarted and awaiting the first player list on this instance.**"),

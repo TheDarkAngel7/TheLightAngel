@@ -156,7 +156,7 @@ public class Session implements PlayerListLogic {
     private void resetSlowmode() {
         if (!kickvoteInProgress() && sessionChannel.getSlowmode() != 0) {
             sessionChannel.getManager().setSlowmode(0).queue(
-                    success -> log.info("{}'s Session Channel Slowmode Reset on the resetCooldown() method", sessionName),
+                    success -> log.warn("{}'s Session Channel Slowmode Reset on the resetCooldown() method", sessionName),
                     error -> log.error("Unable to change the cooldown on {}'s session channel. MANAGE_CHANNEL Permission: {}", sessionName, sessionChannel.getGuild().getSelfMember().hasPermission(Permission.MANAGE_CHANNEL) ? "GRANTED" : "REQUIRED", error)
             );
         }
@@ -174,7 +174,7 @@ public class Session implements PlayerListLogic {
                             .getManager()
                             .deny(Permission.MESSAGE_EMBED_LINKS, Permission.MESSAGE_ATTACH_FILES)
                             .queue(
-                                    success -> log.info("{}'s Session Channel Permissions MESSAGE_EMBED_LINKS and MESSAGE_ATTACH_FILES were denied on the resetPermissions() method", sessionName),
+                                    success -> log.warn("{}'s Session Channel Permissions MESSAGE_EMBED_LINKS and MESSAGE_ATTACH_FILES were denied on the resetPermissions() method", sessionName),
                                     error -> log.error("Unable to change permissions for {}'s session channel. MANAGE_PERMISSIONS Permission: {}", sessionName, sessionChannel.getGuild().getSelfMember().hasPermission(Permission.MANAGE_PERMISSIONS), error)
                             );
                 }
@@ -185,14 +185,14 @@ public class Session implements PlayerListLogic {
                             .getManager()
                             .clear(Permission.MESSAGE_EMBED_LINKS, Permission.MESSAGE_ATTACH_FILES)
                             .queue(
-                                    success -> log.info("{}'s Session Channel Permissions MESSAGE_EMBED_LINKS and MESSAGE_ATTACH_FILES were cleared on the resetPermissions() method", sessionName),
+                                    success -> log.warn("{}'s Session Channel Permissions MESSAGE_EMBED_LINKS and MESSAGE_ATTACH_FILES were cleared on the resetPermissions() method", sessionName),
                                     error ->  log.error("Unable to change permissions for {}'s session channel. MANAGE_PERMISSIONS Permission: {}", sessionName, sessionChannel.getGuild().getSelfMember().hasPermission(Permission.MANAGE_PERMISSIONS), error)
                             );
                 }
             }
             if (status.equals(SessionStatus.ONLINE) && override.getDenied().contains(Permission.MESSAGE_SEND)) {
                 override.getManager().clear(Permission.MESSAGE_SEND).queue(
-                        success -> log.info("{}'s Session Channel Permission MESSAGE_SEND were cleared on the resetPermissions() method", sessionName),
+                        success -> log.warn("{}'s Session Channel Permission MESSAGE_SEND were cleared on the resetPermissions() method", sessionName),
                         error ->  log.error("Unable to change permissions for {}'s session channel. MANAGE_PERMISSIONS Permission: {}", sessionName, sessionChannel.getGuild().getSelfMember().hasPermission(Permission.MANAGE_PERMISSIONS), error)
                 );
             }
@@ -278,7 +278,7 @@ public class Session implements PlayerListLogic {
                             else {
                                 channel.sendMessage("@everyone").queue();
                                 channel.sendMessageEmbeds(new MessageEntry("Session Pending Restart", ":warning: **Heads Up! " + sessionName + " is about to restart. " +
-                                        "Please wrap up your sales no later than the time displayed in the " + sessionChannel.getAsMention() + " channel.", EmbedDesign.WARNING).getEmbed(false)).queue();
+                                        "Please wrap up your sales no later than the time displayed in the " + sessionChannel.getAsMention() + " channel.**", EmbedDesign.WARNING).getEmbed(false)).queue();
 
                             }
                         });
