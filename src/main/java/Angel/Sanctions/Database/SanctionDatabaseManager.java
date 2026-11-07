@@ -19,9 +19,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.Calendar;
-import java.util.Timer;
-import java.util.TimerTask;
+import java.util.*;
 
 public class SanctionDatabaseManager extends Timer implements SanctionLogic {
     private final Logger log = LogManager.getLogger(SanctionDatabaseManager.class);
@@ -101,22 +99,51 @@ public class SanctionDatabaseManager extends Timer implements SanctionLogic {
         this.scheduleAtFixedRate(new TimerTask() {
             @Override
             public void run() {
-                int removed = 0;
-                int reapplied = 0;
+                ZonedDateTime now = ZonedDateTime.now();
+                List<Long> staleOrExpiredIds = new ArrayList<>();
+
+                boolean changesMade = false;
+
                 for (SanctionInfo record : container.getSanctionList()) {
-                    if (ZonedDateTime.now().isAfter(record.getExpiryDate()) && record.sanctionApplied()) {
-                        log.info("Attempting to Remove {} for Discord ID {}", record.getSanctionType(), record.getDiscordID());
-                        record.reverseSanction();
-                        container.removeSanction(record.getDiscordID());
-                        saveDatabase();
-                        removed++;
+                    boolean isApplied = record.sanctionApplied();
+                    boolean isExpired = now.isAfter(record.getExpiryDate());
+
+                    if (isExpired) {
+                        if (isApplied) {
+                            // State 1: Expired AND still applied on Discord -> Remove/Reverse it
+                            log.info("Sanction expired for ID {}. Reversing and removing.", record.getDiscordID());
+                            record.reverseSanction();
+                            staleOrExpiredIds.add(record.getDiscordID());
+                            changesMade = true;
+                        }
+                        else {
+                            // State 2: Expired AND already unbanned (another bot cleared it) -> Just clean up DB
+                            log.info("Sanction expired and already missing on Discord for ID {}. Purging DB record.", record.getDiscordID());
+                            staleOrExpiredIds.add(record.getDiscordID());
+                            changesMade = true;
+                        }
                     }
-                    else if (ZonedDateTime.now().isBefore(record.getExpiryDate()) && !record.sanctionApplied()) {
-                        log.info("Attempting to Reapply {} for Discord ID {}", record.getSanctionType(), record.getDiscordID());
-                        record.reapplySanction();
+                    else {
+                        // NOT expired yet
+                        if (isApplied) {
+                            // State 3: Active and valid -> Do nothing, everything is correct.
+                        }
+                        else {
+                            // State 4: NOT expired, but NOT applied -> Someone unbanned them prematurely! Reapply it.
+                            log.warn("Sanction missing on Discord before expiry for ID {}. Reapplying.", record.getDiscordID());
+                            record.reapplySanction();
+                            changesMade = true;
+                        }
                     }
                 }
-                log.debug("Sanction Expiry Timer has been run! Removed {} & Reapplied {} ",  removed, reapplied);
+
+                // Safe batch removal outside the loop
+                if (changesMade) {
+                    for (long id : staleOrExpiredIds) {
+                        container.removeSanction(id);
+                    }
+                    saveDatabase();
+                }
             }
         }, 600000, 300000);
     }

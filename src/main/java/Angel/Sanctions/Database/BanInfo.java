@@ -62,13 +62,15 @@ public class BanInfo extends SanctionInfo {
 
         try {
             // retrieveBan succeeds if the user is currently banned in the guild
-            getGuild().retrieveBan(u).submit().get(5, TimeUnit.SECONDS);
+            getGuild().retrieveBan(u).complete();
             return true;
         }
         catch (ErrorResponseException e) {
-            // Code 10007 means the ban doesn't exist (the user is simply not banned)
             if (e.getErrorResponse() == ErrorResponse.UNKNOWN_BAN) {
-                log.error("Discord Account {} is not actively banned.", getDiscordID());
+                log.warn("Discord Account {} is not actively banned.", getDiscordID());
+            }
+            else if (e.getErrorResponse() == ErrorResponse.UNKNOWN_USER) {
+                log.warn("Discord Account ID {} is invalid or non-existent.", getDiscordID());
             }
             else {
                 log.error("API error while checking ban status for Discord Account {}", getDiscordID(), e);
