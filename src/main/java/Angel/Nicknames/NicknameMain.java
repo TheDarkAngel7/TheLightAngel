@@ -116,7 +116,7 @@ public class NicknameMain extends ListenerAdapter implements NickLogic {
 
         int index = 0;
         char[] array = event.getOldName().toCharArray();
-        if (inNickRestrictedRole(event.getUser().getIdLong())) {
+        if (inNickRestrictedRole(fetchMember(event.getUser().getIdLong()))) {
             oldUserNameFormattedName = "";
             while (index < array.length) {
                 char thisChar = array[index++];
@@ -379,7 +379,7 @@ public class NicknameMain extends ListenerAdapter implements NickLogic {
                                 "'s nickname from " + event.getOldNickname() + " to " + event.getNewNickname());
                     }
 
-                    else if (inNickRestrictedRole(event.getUser().getIdLong())) {
+                    else if (inNickRestrictedRole(event.getMember())) {
                         if (nickCore.hasTemporaryRequest(event.getUser().getIdLong()) || nickCore.getNicknameRequestIndexByDiscordID(event.getUser().getIdLong()) != -1) {
                             if (nickCore.hasTemporaryRequest(event.getUser().getIdLong())) {
                                 embed.setAsWarning("Instructions Warning",
@@ -455,7 +455,7 @@ public class NicknameMain extends ListenerAdapter implements NickLogic {
                             embed.sendToLogChannel();
                         }
                     }
-                    else if (!isTeamMember(entry.getUser().getIdLong()) && !inNickRestrictedRole(event.getUser().getIdLong())) {
+                    else if (!isTeamMember(entry.getUser().getIdLong()) && !inNickRestrictedRole(event.getMember())) {
                         String defaultMessage = event.getUser().getName() + " updated their nickname from "
                                 + event.getOldNickname() + " to " + event.getNewNickname()
                                 + " as they did not have a role that prohibits it";
@@ -495,7 +495,7 @@ public class NicknameMain extends ListenerAdapter implements NickLogic {
     @Override
     public void onGuildMemberRoleRemove(@NotNull GuildMemberRoleRemoveEvent event) {
         Thread.currentThread().setUncaughtExceptionHandler(aue);
-        if (inNickRestrictedRole(event.getUser().getIdLong()) || !nickConfig.isEnabled()) return;
+        if (inNickRestrictedRole(event.getMember()) || !nickConfig.isEnabled()) return;
         else {
             isBusy = true;
             String defaultOutput = nickCore.withdrawRequest(event.getUser().getIdLong(), false, true);
@@ -584,7 +584,7 @@ public class NicknameMain extends ListenerAdapter implements NickLogic {
                             return;
                         }
                         else {
-                            if (!inNickRestrictedRole(cmdUserID)) {
+                            if (!inNickRestrictedRole(member)) {
                                 String reasonString = "Received Nickname Request from a player who is not a role that prevents changes";
                                 embed.setAsSuccess("Nickname Updated", "**You successfully updated your nickname to *"
                                         + args[2] + "***");
@@ -743,7 +743,7 @@ public class NicknameMain extends ListenerAdapter implements NickLogic {
                         }
                     }
                     else if (args[1].equalsIgnoreCase("withdraw") || args[1].equalsIgnoreCase("wd")) {
-                        if (args.length == 2 && inNickRestrictedRole(cmdUserID)) {
+                        if (args.length == 2 && inNickRestrictedRole(member)) {
                             // nickCore.discordID.indexOf(cmdUserID) == -1
                             if (nickCore.getNicknameRequestIndexByDiscordID(cmdUserID) == -1) {
                                 embed.setAsError("Nothing to Withdraw",
@@ -1300,10 +1300,9 @@ public class NicknameMain extends ListenerAdapter implements NickLogic {
         isBusy = false;
         commandUser = null;
     }
-    private boolean inNickRestrictedRole(long targetDiscordID) {
-        Member m = guild.retrieveMemberById(targetDiscordID).useCache(false).complete();
+    private boolean inNickRestrictedRole(Member targetMember) {
 
-        if (m == null || isTeamMember(m)) return false;
+        if (targetMember == null || isTeamMember(targetMember)) return false;
 
         else {
             Set<Long> restrictedRoleIDs = nickConfig.restrictedRoles.stream()
@@ -1311,14 +1310,11 @@ public class NicknameMain extends ListenerAdapter implements NickLogic {
                     .map(Role::getIdLong)
                     .collect(Collectors.toSet());
 
-            return m.getRoles().stream()
+            return targetMember.getRoles().stream()
                     .filter(Objects::nonNull)
                     .map(Role::getIdLong)
                     .anyMatch(restrictedRoleIDs::contains);
         }
-    }
-    private boolean inNickRestrictedRole(Member m) {
-        return inNickRestrictedRole(m.getIdLong());
     }
     private boolean requestIsCoolingDown(long targetDiscordID) {
         int index = requestCooldownDiscordIDs.indexOf(targetDiscordID);
